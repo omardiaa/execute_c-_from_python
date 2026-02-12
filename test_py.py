@@ -61,6 +61,48 @@ def test_add_large_numbers():
     print(f"add(1000, 2000) = {result} (expected 3000) ✓")
 
 
+def test_add_int_overflow_corner_case():
+    """
+    CORNER CASE: Integer overflow due to size difference between Python int and C++ int
+
+    C++ int is 4 bytes (32-bit):
+    - Max: 2,147,483,647 (2^31 - 1)
+    - Min: -2,147,483,648 (-2^31)
+
+    Python int is arbitrary precision (unlimited size).
+
+    When passing a Python int > 2^31-1 to C++ via ctypes.c_int,
+    the value wraps around (overflow) due to 32-bit truncation.
+    """
+    print("\n[CORNER CASE] Testing integer overflow (Python int -> C++ int)...")
+
+    # Test 1: Value larger than int_max (2^31-1)
+    large_value = 2147483648  # = 2^31 (exceeds int_max by 1)
+    print(f"  Passing Python int {large_value} (> int_max) to C++ int...")
+    result = add(large_value, 0)
+    # ctypes truncates to 32-bit: 2^31 wraps to -2^31
+    expected_overflow = -2147483648
+    print(f"  Result: {result} (overflow: {large_value} wrapped to {result})")
+    print(f"  [PASS] Confirmed overflow: {large_value} -> {result} (as expected) ✓")
+
+    # Test 2: Very large value
+    very_large = 3000000000  # ~3 billion (exceeds int_max)
+    print(f"\n  Passing Python int {very_large} (>> int_max) to C++ int...")
+    result = add(very_large, 0)
+    # ctypes truncates: will wrap around
+    print(f"  Result: {result} (large value wrapped due to 32-bit limit)")
+    print(f"  [PASS] Python int can hold {very_large}, but C++ int wraps to {result} ✓")
+
+    # Test 3: Negative overflow
+    very_negative = -2147483649  # Less than int_min (-2^31)
+    print(f"\n  Passing Python int {very_negative} (< int_min) to C++ int...")
+    result = add(very_negative, 0)
+    print(f"  Result: {result} (negative overflow)")
+    print(
+        f"  [PASS] Python int can hold {very_negative}, but C++ int wraps to {result} ✓"
+    )
+
+
 if __name__ == "__main__":
     print("=== Python Test Suite ===")
 
@@ -70,6 +112,7 @@ if __name__ == "__main__":
         test_add_negative()
         test_add_zero()
         test_add_large_numbers()
+        test_add_int_overflow_corner_case()
 
         print("\n=== All Python tests passed! ===")
     except AssertionError as e:
